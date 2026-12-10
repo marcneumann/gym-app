@@ -72,3 +72,7 @@ npm install
 npm run dev     # Server :3000 + Vite :5173
 npm test        # API-Tests
 ```
+
+## Quellen und Lizenzen
+- Übungsfotos: [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (gemeinfrei / Unlicense), verkleinert in `web/public/exercises`.
+- Körper-Grafik: Muskel-Polygone aus [react-body-highlighter](https://github.com/giavinh79/react-body-highlighter) (MIT), Lizenz in `web/src/anatomy`.

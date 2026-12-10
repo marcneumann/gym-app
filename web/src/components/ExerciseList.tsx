@@ -3,6 +3,7 @@ import { EQUIPMENT, MUSCLES, MUSCLE_LABEL } from '../muscles';
 import { useExercises } from '../store';
 import type { Exercise, MuscleId } from '../types';
 import ExerciseForm from './ExerciseForm';
+import ExerciseThumb from './ExerciseThumb';
 
 /** Durchsuchbare, filterbare Übungsliste (Katalog und Auswahl-Dialog). */
 export default function ExerciseList({ onPick, selectable, selected = [], renderExtra }: {
@@ -47,11 +48,14 @@ export default function ExerciseList({ onPick, selectable, selected = [], render
         {list.map((e) => (
           <li key={e.id} className={selected.includes(e.id) ? 'selected' : ''}>
             <button className="item-main" onClick={() => onPick(e)}>
-              <strong>{e.name}</strong>
-              <small>
-                {e.equipment} · {e.primary_muscles.map((m) => MUSCLE_LABEL[m]).join(', ')}
-                {e.is_custom && ' · eigene'}
-              </small>
+              <ExerciseThumb name={e.name} />
+              <span className="txt">
+                <strong>{e.name}</strong>
+                <small>
+                  {e.equipment} · {e.primary_muscles.map((m) => MUSCLE_LABEL[m]).join(', ')}
+                  {e.is_custom && ' · eigene'}
+                </small>
+              </span>
             </button>
             {renderExtra?.(e)}
             <button

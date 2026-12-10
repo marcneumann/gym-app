@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import ExerciseList from '../components/ExerciseList';
+import ExerciseThumb from '../components/ExerciseThumb';
 import MuscleMap, { MuscleLegend } from '../components/MuscleMap';
 import { fmtDuration, fmtNum, newExercise, parseNum, ssJoinNext, ssMove, ssNormalize, ssUnlink, supersetLabels, uid } from '../lib';
 import { useExercises, useTimer, useWorkout } from '../store';
@@ -217,6 +218,7 @@ function Active() {
             style={inGroup ? ({ '--sg': `var(--sg${(e.superset_group! - 1) % 4})` } as React.CSSProperties) : undefined}>
             <header>
               {label && <span className="badge">{label}</span>}
+              {ex && <ExerciseThumb name={ex.name} size="sm" />}
               <Link to={`/uebungen/${e.exercise_id}`} className="ex-title">{ex?.name ?? `Übung #${e.exercise_id}`}</Link>
               <details className="menu">
                 <summary aria-label="Menü">⋯</summary>

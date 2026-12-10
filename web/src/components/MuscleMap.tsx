@@ -1,4 +1,6 @@
-import { BACK, FRONT, MUSCLE_LABEL, type Shape } from '../muscles';
+import { anteriorData, posteriorData } from '../anatomy/bodyData';
+import type { LibMuscle } from '../anatomy/bodyData';
+import { MUSCLE_LABEL } from '../muscles';
 import type { MuscleId } from '../types';
 
 interface Props {
@@ -10,59 +12,82 @@ interface Props {
   size?: 'sm' | 'md';
 }
 
-const BODY = 'M72 62 Q100 54 128 62 Q142 66 142 92 L140 190 Q138 214 130 226 L70 226 Q62 214 60 190 L58 92 Q58 66 72 62 Z';
+/** Unsere Muskelgruppen -> Regionen des Körpermodells. */
+const REGIONS: Record<MuscleId, LibMuscle[]> = {
+  chest: ['chest'],
+  front_delts: ['front-deltoids'],
+  side_delts: ['front-deltoids', 'back-deltoids'],
+  rear_delts: ['back-deltoids'],
+  traps: ['trapezius', 'neck'],
+  lats: ['upper-back'],
+  lower_back: ['lower-back'],
+  biceps: ['biceps'],
+  triceps: ['triceps'],
+  forearms: ['forearm'],
+  abs: ['abs'],
+  obliques: ['obliques'],
+  glutes: ['gluteal'],
+  quads: ['quadriceps'],
+  hamstrings: ['hamstring'],
+  adductors: ['adductor', 'abductors'],
+  calves: ['calves', 'left-soleus', 'right-soleus'],
+};
 
-function Body({ shapes, fill }: { shapes: Shape[]; fill: (m: MuscleId) => { color: string; opacity: number } | null }) {
+const LABEL_OF: Partial<Record<LibMuscle, MuscleId>> = {
+  chest: 'chest', 'front-deltoids': 'front_delts', 'back-deltoids': 'rear_delts', trapezius: 'traps', neck: 'traps',
+  'upper-back': 'lats', 'lower-back': 'lower_back', biceps: 'biceps', triceps: 'triceps', forearm: 'forearms', abs: 'abs',
+  obliques: 'obliques', gluteal: 'glutes', quadriceps: 'quads', hamstring: 'hamstrings', adductor: 'adductors',
+  abductors: 'adductors', calves: 'calves', 'left-soleus': 'calves', 'right-soleus': 'calves',
+};
+
+interface Paint { color: string; opacity: number }
+
+function Body({ data, paint }: { data: typeof anteriorData; paint: Map<LibMuscle, Paint> }) {
   return (
-    <svg viewBox="0 0 200 420" className="musclemap-svg" role="img">
-      <g className="silhouette">
-        <circle cx="100" cy="32" r="17" />
-        <rect x="92" y="46" width="16" height="16" rx="4" />
-        <path d={BODY} />
-        <rect x="38" y="78" width="21" height="136" rx="10" transform="rotate(3 48 78)" />
-        <rect x="141" y="78" width="21" height="136" rx="10" transform="rotate(-3 152 78)" />
-        <rect x="68" y="222" width="31" height="184" rx="14" />
-        <rect x="101" y="222" width="31" height="184" rx="14" />
-      </g>
-      {shapes.map((s, i) => {
-        const f = fill(s.m);
-        const style = f ? { fill: f.color, opacity: f.opacity } : undefined;
-        const cls = f ? 'muscle active' : 'muscle';
-        return s.t === 'e' ? (
-          <ellipse key={i} className={cls} style={style} cx={s.cx} cy={s.cy} rx={s.rx} ry={s.ry}
-            transform={s.rot ? `rotate(${s.rot} ${s.cx} ${s.cy})` : undefined}>
-            <title>{MUSCLE_LABEL[s.m]}</title>
-          </ellipse>
-        ) : (
-          <path key={i} className={cls} style={style} d={s.d}>
-            <title>{MUSCLE_LABEL[s.m]}</title>
-          </path>
-        );
-      })}
+    <svg viewBox="0 0 100 200" className="musclemap-svg" role="img">
+      {data.map((m) =>
+        m.svgPoints.map((pts, i) => {
+          const p = paint.get(m.muscle);
+          const lbl = LABEL_OF[m.muscle];
+          return (
+            <polygon key={`${m.muscle}-${i}`} points={pts} className={p ? 'muscle active' : 'muscle'}
+              style={p ? { fill: p.color, opacity: p.opacity } : undefined}>
+              {lbl && <title>{MUSCLE_LABEL[lbl]}</title>}
+            </polygon>
+          );
+        })
+      )}
     </svg>
   );
 }
 
 export default function MuscleMap({ primary = [], secondary = [], intensity, max, size = 'md' }: Props) {
   const peak = max ?? Math.max(1, ...Object.values(intensity ?? {}).map((v) => v ?? 0));
-  const fill = (m: MuscleId) => {
-    if (intensity) {
-      const v = intensity[m] ?? 0;
-      if (v <= 0) return null;
-      return { color: 'var(--accent)', opacity: 0.25 + 0.75 * Math.min(1, v / peak) };
+  // Pro Region den stärksten Wert behalten
+  const paint = new Map<LibMuscle, Paint & { rank: number }>();
+  const put = (id: MuscleId, color: string, opacity: number, rank: number) => {
+    for (const r of REGIONS[id]) {
+      const cur = paint.get(r);
+      if (!cur || rank > cur.rank) paint.set(r, { color, opacity, rank });
     }
-    if (primary.includes(m)) return { color: 'var(--primary-muscle)', opacity: 0.95 };
-    if (secondary.includes(m)) return { color: 'var(--secondary-muscle)', opacity: 0.7 };
-    return null;
   };
+  if (intensity) {
+    (Object.keys(intensity) as MuscleId[]).forEach((id) => {
+      const v = intensity[id] ?? 0;
+      if (v > 0) put(id, 'var(--accent)', 0.3 + 0.7 * Math.min(1, v / peak), v);
+    });
+  } else {
+    secondary.forEach((id) => put(id, 'var(--secondary-muscle)', 0.85, 1));
+    primary.forEach((id) => put(id, 'var(--primary-muscle)', 1, 2));
+  }
   return (
     <div className={`musclemap ${size}`}>
       <figure>
-        <Body shapes={FRONT} fill={fill} />
+        <Body data={anteriorData} paint={paint} />
         <figcaption>Vorne</figcaption>
       </figure>
       <figure>
-        <Body shapes={BACK} fill={fill} />
+        <Body data={posteriorData} paint={paint} />
         <figcaption>Hinten</figcaption>
       </figure>
     </div>

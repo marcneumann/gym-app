@@ -4,6 +4,8 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { api } from '../api';
 import ExerciseForm from '../components/ExerciseForm';
 import ExerciseList from '../components/ExerciseList';
+import ExerciseThumb from '../components/ExerciseThumb';
+import { exerciseImage } from '../exerciseImages';
 import MuscleMap, { MuscleLegend } from '../components/MuscleMap';
 import { fmtDate, fmtNum, fmtShort } from '../lib';
 import { MUSCLE_LABEL } from '../muscles';
@@ -58,6 +60,12 @@ export function ExerciseDetail() {
       <h1>{ex.name}</h1>
       <p className="muted">{ex.equipment}{ex.is_custom && ' · eigene Übung'}</p>
 
+      {exerciseImage(ex.name) && (
+        <div className="ex-photos">
+          <ExerciseThumb name={ex.name} frame={0} size="md" />
+          <ExerciseThumb name={ex.name} frame={1} size="md" />
+        </div>
+      )}
       <div className="card">
         <MuscleMap primary={ex.primary_muscles} secondary={ex.secondary_muscles} />
         <MuscleLegend />
