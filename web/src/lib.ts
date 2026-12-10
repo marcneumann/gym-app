@@ -70,3 +70,51 @@ export function supersetLabels(exs: WExercise[]): Map<string, string> {
 export function pad(date: string) {
   return date;
 }
+
+/* ---------- Supersatz-Helfer (rein, auf Übungslisten) ---------- */
+type SS = { superset_group: number | null };
+
+export function ssNormalize<T extends SS>(exs: T[]): T[] {
+  const counts = new Map<number, number>();
+  exs.forEach((e) => e.superset_group !== null && counts.set(e.superset_group, (counts.get(e.superset_group) || 0) + 1));
+  return exs.map((e) => (e.superset_group !== null && (counts.get(e.superset_group) || 0) < 2 ? { ...e, superset_group: null } : e));
+}
+
+const nextGroup = (exs: SS[]) => Math.max(0, ...exs.map((e) => e.superset_group ?? 0)) + 1;
+
+export function ssJoinNext<T extends SS>(list: T[], i: number): T[] {
+  const exs = list.map((e) => ({ ...e }));
+  const a = exs[i], b = exs[i + 1];
+  if (!b) return list;
+  const g = a.superset_group ?? nextGroup(exs);
+  const old = b.superset_group;
+  a.superset_group = g;
+  exs.forEach((e) => { if (e === b || (old !== null && e.superset_group === old)) e.superset_group = g; });
+  return ssNormalize(exs);
+}
+
+export function ssUnlink<T extends SS>(list: T[], i: number): T[] {
+  const exs = list.map((e) => ({ ...e }));
+  const g = exs[i].superset_group;
+  if (g === null) return list;
+  const newG = nextGroup(exs);
+  exs[i].superset_group = null;
+  for (let j = i + 1; j < exs.length && exs[j].superset_group === g; j++) exs[j].superset_group = newG;
+  return ssNormalize(exs);
+}
+
+export function ssMove<T extends SS>(list: T[], i: number, d: -1 | 1): T[] {
+  const exs = [...list];
+  const j = i + d;
+  if (j < 0 || j >= exs.length) return list;
+  [exs[i], exs[j]] = [exs[j], exs[i]];
+  // Gruppen müssen zusammenhängend bleiben, sonst auflösen
+  const seen = new Set<number>(); const broken = new Set<number>(); let prev: number | null = null;
+  for (const e of exs) {
+    const g = e.superset_group;
+    if (g !== null && g !== prev && seen.has(g)) broken.add(g);
+    if (g !== null) seen.add(g);
+    prev = g;
+  }
+  return ssNormalize(exs.map((e) => (e.superset_group !== null && broken.has(e.superset_group) ? { ...e, superset_group: null } : e)));
+}

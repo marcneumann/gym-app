@@ -36,6 +36,7 @@ export const api = {
   deleteWorkout: (id: number) => req<{ ok: boolean }>('DELETE', `/workouts/${id}`),
   routines: () => req<Routine[]>('GET', '/routines'),
   createRoutine: (name: string, exercises: unknown[]) => req<Routine>('POST', '/routines', { name, exercises }),
+  updateRoutine: (id: number, name: string, exercises: unknown[]) => req<Routine>('PUT', `/routines/${id}`, { name, exercises }),
   deleteRoutine: (id: number) => req<{ ok: boolean }>('DELETE', `/routines/${id}`),
   overview: (days = 7, weeks = 12) => req<Overview>('GET', `/stats/overview?days=${days}&weeks=${weeks}`),
   importData: (data: unknown) => req<{ ok: boolean }>('POST', '/import', data),

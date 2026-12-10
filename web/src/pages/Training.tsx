@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import ExerciseList from '../components/ExerciseList';
 import MuscleMap, { MuscleLegend } from '../components/MuscleMap';
-import { fmtDuration, fmtNum, newExercise, parseNum, supersetLabels, uid } from '../lib';
+import { fmtDuration, fmtNum, newExercise, parseNum, ssJoinNext, ssMove, ssNormalize, ssUnlink, supersetLabels, uid } from '../lib';
 import { useExercises, useTimer, useWorkout } from '../store';
 import type { Exercise, MuscleId, Routine, WExercise, WSet } from '../types';
 
@@ -40,9 +40,9 @@ function Start() {
     <div className="page">
       <h1>Training</h1>
       <button className="btn primary big full" onClick={() => start('Training')}>＋ Leeres Training starten</button>
-      <h2>Vorlagen</h2>
+      <div className="row between"><h2>Vorlagen</h2><Link className="btn ghost sm" to="/vorlage/neu">＋ Neue Vorlage</Link></div>
       {routines.length === 0 && (
-        <p className="muted">Noch keine Vorlagen. Während eines Trainings kannst du es über „Als Vorlage“ ablegen.</p>
+        <p className="muted">Noch keine Vorlagen. Während eines Trainings kannst du es über „Als Vorlage“ ablegen oder hier direkt eine neue Vorlage anlegen.</p>
       )}
       <ul className="list cards">
         {routines.map((r) => {
@@ -56,6 +56,7 @@ function Start() {
               <MuscleMap primary={prim} size="sm" />
               <div className="row">
                 <button className="btn primary" onClick={() => start(r.name, r.exercises)}>Starten</button>
+                <Link className="btn ghost" to={`/vorlage/${r.id}`}>Bearbeiten</Link>
                 <button className="btn ghost" onClick={async () => {
                   if (confirm(`Vorlage „${r.name}“ löschen?`)) { await api.deleteRoutine(r.id); setRoutines((x) => x.filter((y) => y.id !== r.id)); }
                 }}>Löschen</button>
@@ -148,54 +149,10 @@ function Active() {
     void prev;
   }
 
-  function normalize(exs: WExercise[]) {
-    const counts = new Map<number, number>();
-    exs.forEach((e) => e.superset_group !== null && counts.set(e.superset_group, (counts.get(e.superset_group) || 0) + 1));
-    return exs.map((e) => (e.superset_group !== null && (counts.get(e.superset_group) || 0) < 2 ? { ...e, superset_group: null } : e));
-  }
-
-  function joinNext(i: number) {
-    update((w) => {
-      const exs = w.exercises.map((e) => ({ ...e }));
-      const a = exs[i], b = exs[i + 1];
-      const g = a.superset_group ?? Math.max(0, ...exs.map((e) => e.superset_group ?? 0)) + 1;
-      const old = b.superset_group;
-      a.superset_group = g;
-      exs.forEach((e) => { if (e === b || (old !== null && e.superset_group === old)) e.superset_group = g; });
-      return { ...w, exercises: normalize(exs) };
-    });
-  }
-
-  function unlink(i: number) {
-    update((w) => {
-      const exs = w.exercises.map((e) => ({ ...e }));
-      const g = exs[i].superset_group;
-      if (g === null) return w;
-      const newG = Math.max(0, ...exs.map((e) => e.superset_group ?? 0)) + 1;
-      exs[i].superset_group = null;
-      for (let j = i + 1; j < exs.length && exs[j].superset_group === g; j++) exs[j].superset_group = newG;
-      return { ...w, exercises: normalize(exs) };
-    });
-  }
-
-  function move(i: number, d: -1 | 1) {
-    update((w) => {
-      const exs = [...w.exercises];
-      const j = i + d;
-      if (j < 0 || j >= exs.length) return w;
-      [exs[i], exs[j]] = [exs[j], exs[i]];
-      // Supersatz-Gruppen müssen zusammenhängend bleiben -> sonst auflösen
-      const seen = new Set<number>(); let prev: number | null = null;
-      const broken = new Set<number>();
-      for (const e of exs) {
-        const g = e.superset_group;
-        if (g !== null && g !== prev && seen.has(g)) broken.add(g);
-        if (g !== null) seen.add(g);
-        prev = g;
-      }
-      return { ...w, exercises: normalize(exs.map((e) => (e.superset_group !== null && broken.has(e.superset_group) ? { ...e, superset_group: null } : e))) };
-    });
-  }
+  const normalize = ssNormalize;
+  const joinNext = (i: number) => update((w) => ({ ...w, exercises: ssJoinNext(w.exercises, i) }));
+  const unlink = (i: number) => update((w) => ({ ...w, exercises: ssUnlink(w.exercises, i) }));
+  const move = (i: number, d: -1 | 1) => update((w) => ({ ...w, exercises: ssMove(w.exercises, i, d) }));
 
   function addPicked() {
     const rest = 90;
