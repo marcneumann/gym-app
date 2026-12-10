@@ -10,7 +10,7 @@ pro Übung, Vorlagen, Backup (JSON). Daten liegen in SQLite auf dem Server.
 - Ein Server (Linux, NAS, Raspberry Pi, VPS …) mit **Docker** und dem **Docker-Compose-Plugin**
   (Test: `docker --version` und `docker compose version`).
 - `git` zum Herunterladen des Projekts.
-- Port **3000** frei (oder in `docker-compose.yml` ändern).
+- Port **3111** frei (oder in `docker-compose.yml` ändern).
 
 ### 1. Projekt herunterladen
 ```bash
@@ -20,7 +20,7 @@ cd gym-app
 
 ### 2. Optional: Einstellungen anpassen
 In `docker-compose.yml`:
-- `ports: "3000:3000"` – links steht der Port auf dem Server, z. B. `"8080:3000"` für Port 8080.
+- `ports: "3111:3000"` – links steht der Port auf dem Server (hier 3111), rechts der interne Container-Port (nicht ändern).
 - `TZ: Europe/Berlin` – Zeitzone (wirkt sich auf die Wochen-Statistik aus).
 - `./data:/data` – Speicherort der Datenbank auf dem Server.
 
@@ -32,7 +32,7 @@ Der erste Build dauert ein paar Minuten. Danach läuft der Container im Hintergr
 nach einem Neustart des Servers automatisch wieder (`restart: unless-stopped`).
 
 ### 4. Aufrufen
-Im Browser `http://<server-ip>:3000` öffnen. Auf dem Handy im Browser „Zum Startbildschirm hinzufügen“
+Im Browser `http://<server-ip>:3111` öffnen. Auf dem Handy im Browser „Zum Startbildschirm hinzufügen“
 wählen, dann verhält sich die App wie eine normale App.
 
 ### Prüfen und Fehlersuche

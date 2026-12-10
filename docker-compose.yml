@@ -4,7 +4,7 @@ services:
     container_name: gym-app
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "3111:3000"
     environment:
       TZ: Europe/Berlin
     volumes:
