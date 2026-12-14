@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import MuscleMap, { MuscleLegend } from '../components/MuscleMap';
 import { fmtDate, fmtDuration, fmtNum, fmtTime, fmtVolume, hydrate, supersetLabels } from '../lib';
-import { useExercises } from '../store';
+import { useExercises, useWorkout } from '../store';
 import type { MuscleId, Workout, WorkoutSummary } from '../types';
 
 export function History() {
@@ -34,10 +34,29 @@ export function WorkoutDetail() {
   const { id } = useParams();
   const nav = useNavigate();
   const { byId } = useExercises();
+  const { workout: active, start } = useWorkout();
   const [w, setW] = useState<Workout | null>(null);
   useEffect(() => { api.workout(Number(id)).then((x) => setW(hydrate(x))).catch(() => {}); }, [id]);
   const labels = useMemo(() => supersetLabels(w?.exercises ?? []), [w]);
   if (!w) return <div className="page"><p className="muted">Lade …</p></div>;
+
+  const template = () => w.exercises.map((e) => ({
+    exercise_id: e.exercise_id, superset_group: e.superset_group, rest_seconds: e.rest_seconds, note: e.note,
+    sets: e.sets.map((s) => ({ weight: s.weight, reps: s.reps, type: s.type, done: false })),
+  }));
+
+  async function saveAsRoutine() {
+    const name = prompt('Name der Vorlage:', w!.name);
+    if (!name?.trim()) return;
+    await api.createRoutine(name.trim(), template());
+    alert('Vorlage gespeichert. Du findest sie auf dem Tab „Training“.');
+  }
+
+  async function repeat() {
+    if (active) { alert('Es läuft bereits ein Training. Beende oder verwirf es zuerst.'); return; }
+    await start(w!.name, template() as never);
+    nav('/');
+  }
 
   const prim = new Set<MuscleId>(); const sec = new Set<MuscleId>();
   w.exercises.forEach((e) => { byId.get(e.exercise_id)?.primary_muscles.forEach((m) => prim.add(m)); byId.get(e.exercise_id)?.secondary_muscles.forEach((m) => sec.add(m)); });
@@ -49,6 +68,10 @@ export function WorkoutDetail() {
       <button className="btn ghost sm" onClick={() => nav('/verlauf')}>← Verlauf</button>
       <h1>{w.name}</h1>
       <p className="muted">{fmtDate(w.started_at)} · {fmtTime(w.started_at)} · {fmtDuration(dur)} · {fmtVolume(vol)}</p>
+      <div className="row">
+        <button className="btn primary grow" onClick={repeat}>Training wiederholen</button>
+        <button className="btn ghost grow" onClick={saveAsRoutine}>Als Vorlage speichern</button>
+      </div>
       <div className="card">
         <MuscleMap primary={[...prim]} secondary={[...sec].filter((m) => !prim.has(m))} size="sm" />
         <MuscleLegend />
